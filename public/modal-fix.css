@@ -1,0 +1,2 @@
+/* Keep the empty modal overlay from covering the page before it is opened. */
+.modal.hidden { display: none; }

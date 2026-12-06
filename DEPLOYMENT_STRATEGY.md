@@ -2,6 +2,10 @@
 
 ## Selected architecture
 
+The verified live deployment is available at https://eventhub-cse412.onrender.com.
+The health endpoint is https://eventhub-cse412.onrender.com/api/health and returns
+`{"ok":true,"database":"connected"}`.
+
 The application will be deployed as a single Node.js service:
 
 ```text

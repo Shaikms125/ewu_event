@@ -2,6 +2,10 @@
 
 Online Event Management and Registration System implementing FR-01 through FR-10.
 
+Live deployment: https://eventhub-cse412.onrender.com
+
+Health check: https://eventhub-cse412.onrender.com/api/health
+
 ## Local setup
 
 1. Install Node.js 20+ and PostgreSQL.

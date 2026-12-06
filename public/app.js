@@ -2,178 +2,36 @@ const $ = selector => document.querySelector(selector);
 let currentUser = null;
 let events = [];
 
-function toast(message, error = false) {
-  const element = $('#toast');
-  element.textContent = message;
-  element.className = `toast show${error ? ' error' : ''}`;
-  setTimeout(() => { element.className = 'toast'; }, 3500);
-}
-
-async function api(url, options = {}) {
-  const response = await fetch(url, {
-    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
-    ...options
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || 'Something went wrong.');
-  return data;
-}
-
-function escapeHtml(value) {
-  return String(value).replace(/[&<>'"]/g, character => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
-  }[character]));
-}
-
-function openModal(html) { $('#modalContent').innerHTML = html; $('#modal').classList.remove('hidden'); }
+function toast(message, error = false) { const el = $('#toast'); if (!el) return; el.textContent = message; el.className = `toast show${error ? ' error' : ''}`; setTimeout(() => { el.className = 'toast'; }, 3500); }
+async function api(url, options = {}) { const response = await fetch(url, { headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }, ...options }); const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || 'Something went wrong.'); return data; }
+function escapeHtml(value) { return String(value ?? '').replace(/[&<>'"]/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[character])); }
+function openModal(html) { $('#modalContent').innerHTML = html; $('#modal').classList.remove('hidden'); const first = $('#modalContent input'); if (first) setTimeout(() => first.focus(), 0); }
 function closeModal() { $('#modal').classList.add('hidden'); }
-$('#closeModal').onclick = closeModal;
-$('#modal').onclick = event => { if (event.target.id === 'modal') closeModal(); };
-
 function authModal(mode = 'login') {
   const login = mode === 'login';
-  openModal(login ? `
-    <h2>Welcome back</h2>
-    <form id="authForm">
-      <div class="field"><label>Email</label><input name="email" type="email" required></div>
-      <div class="field"><label>Password</label><input name="password" type="password" required></div>
-      <button class="btn btn-primary" style="margin-top:20px">Log in</button>
-      <p class="muted">New here? <a href="#" id="switchAuth">Create an account</a></p>
-    </form>` : `
-    <h2>Join EventHub</h2>
-    <form id="authForm">
-      <div class="field"><label>Full name</label><input name="name" required></div>
-      <div class="field"><label>Email</label><input name="email" type="email" required></div>
-      <div class="field"><label>Password (6+ characters)</label><input name="password" type="password" minlength="6" required></div>
-      <div class="field"><label>Account type</label><select name="role"><option value="participant">Participant</option><option value="organizer">Organizer</option></select></div>
-      <button class="btn btn-primary" style="margin-top:20px">Create account</button>
-      <p class="muted">Already registered? <a href="#" id="switchAuth">Log in</a></p>
-    </form>`);
+  openModal(login ? `<p class="eyebrow">WELCOME BACK</p><h2>Pick up where<br><em>you left off.</em></h2><form id="authForm"><div class="field"><label for="authEmail">Email address</label><input id="authEmail" name="email" type="email" autocomplete="email" required></div><div class="field"><label for="authPassword">Password</label><input id="authPassword" name="password" type="password" autocomplete="current-password" required></div><button class="btn btn-primary wide" type="submit">Log in <span>↗</span></button><p class="muted">New to EventHub? <a href="#" id="switchAuth">Create an account</a></p></form>` : `<p class="eyebrow">JOIN THE COMMUNITY</p><h2>Make your first<br><em>good plan.</em></h2><form id="authForm"><div class="field"><label for="authName">Full name</label><input id="authName" name="name" autocomplete="name" required></div><div class="field"><label for="authEmail">Email address</label><input id="authEmail" name="email" type="email" autocomplete="email" required></div><div class="field"><label for="authPassword">Password <small>(6+ characters)</small></label><input id="authPassword" name="password" type="password" minlength="6" autocomplete="new-password" required></div><div class="field"><label for="authRole">I am joining as</label><select id="authRole" name="role"><option value="participant">Participant</option><option value="organizer">Organizer</option></select></div><button class="btn btn-primary wide" type="submit">Create account <span>↗</span></button><p class="muted">Already have an account? <a href="#" id="switchAuth">Log in</a></p></form>`);
   $('#switchAuth').onclick = event => { event.preventDefault(); authModal(login ? 'register' : 'login'); };
-  $('#authForm').onsubmit = async event => {
-    event.preventDefault();
-    try {
-      const body = Object.fromEntries(new FormData(event.target));
-      const result = await api(`/api/auth/${login ? 'login' : 'register'}`, { method: 'POST', body: JSON.stringify(body) });
-      currentUser = result.user;
-      closeModal(); updateAuth(); renderDashboard(); toast('Welcome to EventHub!');
-    } catch (error) { toast(error.message, true); }
-  };
+  $('#authForm').onsubmit = async event => { event.preventDefault(); const button = event.target.querySelector('button[type=submit]'); button.disabled = true; try { const body = Object.fromEntries(new FormData(event.target)); const result = await api(`/api/auth/${login ? 'login' : 'register'}`, { method: 'POST', body: JSON.stringify(body) }); currentUser = result.user; closeModal(); updateAuth(); if (document.body.dataset.page === 'dashboard') renderDashboard(); toast(login ? 'Welcome back.' : 'Your account is ready.'); } catch (error) { toast(error.message, true); button.disabled = false; } };
 }
-
-async function loadMe() {
-  try { currentUser = (await api('/api/me')).user; } catch { currentUser = null; }
-  updateAuth();
-}
-
-function updateAuth() {
-  $('#authButton').textContent = currentUser ? currentUser.name.split(' ')[0] : 'Log in';
-  $('#authButton').onclick = () => currentUser ? $('#dashboard').scrollIntoView() : authModal();
-  if (currentUser) { $('.dashboard-section').classList.remove('hidden'); renderDashboard(); }
-}
-
+function updateAuth() { const button = $('#authButton'); if (!button) return; button.textContent = currentUser ? currentUser.name.split(' ')[0] : 'Log in'; button.onclick = () => currentUser ? window.location.href = '/dashboard.html' : authModal(); }
+async function loadMe() { try { currentUser = (await api('/api/me')).user; } catch { currentUser = null; } updateAuth(); if (document.body.dataset.page === 'dashboard') renderDashboard(); }
+function formatDate(value) { return new Date(`${value}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); }
 function renderEvents() {
-  const grid = $('#eventGrid');
-  if (!events.length) { grid.innerHTML = '<div class="loading">No events found. Try another search.</div>'; return; }
-  grid.innerHTML = events.map(event => `
-    <article class="event-card">
-      <div class="event-date">${new Date(event.event_date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase()} · ${event.event_time.slice(0, 5)}</div>
-      <h3>${escapeHtml(event.title)}</h3><p>${escapeHtml(event.description)}</p>
-      <div class="card-meta"><span>⌖ ${escapeHtml(event.venue)}</span><span>Hosted by ${escapeHtml(event.organizer_name)}</span></div>
-      <div class="card-footer"><span class="seats">${event.seats_left} seats left</span><button class="btn btn-primary" onclick="registerEvent(${event.id})">${event.seats_left > 0 ? 'Register' : 'Full'}</button></div>
-    </article>`).join('');
+  const grid = $('#eventGrid'); if (!grid) return;
+  $('#resultLabel') && ($('#resultLabel').textContent = `${events.length} ${events.length === 1 ? 'event' : 'events'} found`);
+  if (!events.length) { grid.innerHTML = '<div class="empty-state"><strong>No events match that search.</strong><span>Try a different title, venue, or topic.</span></div>'; return; }
+  grid.innerHTML = events.map(event => `<article class="event-card"><div class="event-card-top"><span class="event-date">${formatDate(event.event_date)}</span><span class="event-index">${String(event.id).padStart(2, '0')}</span></div><h3>${escapeHtml(event.title)}</h3><p>${escapeHtml(event.description)}</p><div class="card-meta"><span>⌖ ${escapeHtml(event.venue)}</span><span>Hosted by ${escapeHtml(event.organizer_name)}</span></div><div class="card-footer"><span class="seats ${event.seats_left === 0 ? 'sold-out' : ''}">${event.seats_left > 0 ? `${event.seats_left} seats left` : 'Fully booked'}</span><button class="btn btn-small ${event.seats_left === 0 ? 'disabled' : ''}" ${event.seats_left === 0 ? 'disabled' : ''} onclick="registerEvent(${event.id})">${event.seats_left > 0 ? 'Reserve seat' : 'Full'}</button></div></article>`).join('');
 }
+async function loadEvents() { try { events = (await api(`/api/events?search=${encodeURIComponent($('#searchInput')?.value || '')}`)).events; renderEvents(); } catch (error) { toast(error.message, true); } }
+async function registerEvent(id) { if (!currentUser) { authModal(); return; } try { await api(`/api/events/${id}/register`, { method: 'POST' }); toast('Registration confirmed.'); loadEvents(); } catch (error) { toast(error.message, true); } }
+function eventFormMarkup(event = {}) { return `<form id="eventForm" class="form-grid"><div class="field full"><label for="eventTitle">Event title</label><input id="eventTitle" name="title" value="${escapeHtml(event.title || '')}" required></div><div class="field"><label for="eventVenue">Venue</label><input id="eventVenue" name="venue" value="${escapeHtml(event.venue || '')}" required></div><div class="field"><label for="eventDate">Date</label><input id="eventDate" name="event_date" type="date" value="${event.event_date || ''}" required></div><div class="field"><label for="eventTime">Start time</label><input id="eventTime" name="event_time" type="time" value="${event.event_time ? event.event_time.slice(0, 5) : ''}" required></div><div class="field"><label for="eventDeadline">Registration deadline</label><input id="eventDeadline" name="registration_deadline" type="date" value="${event.registration_deadline || ''}" required></div><div class="field"><label for="eventCapacity">Maximum capacity</label><input id="eventCapacity" name="capacity" type="number" min="1" value="${event.capacity || ''}" required></div><div class="field"><label for="eventFee">Fee <small>(0 for free)</small></label><input id="eventFee" name="fee" type="number" min="0" step="0.01" value="${event.fee || 0}" required></div><div class="field full"><label for="eventDescription">Description</label><textarea id="eventDescription" name="description" required>${escapeHtml(event.description || '')}</textarea></div><div class="field full"><button class="btn btn-primary" type="submit">${event.id ? 'Save changes' : 'Publish event'} <span>↗</span></button></div></form>`; }
+async function loadOrganizerEvents() { return (await api('/api/my-events')).events; }
+async function showParticipants(id, title) { try { const result = await api(`/api/events/${id}/participants`); openModal(`<p class="eyebrow">GUEST LIST</p><h2>${escapeHtml(title)}</h2>${result.participants.length ? `<div class="participant-list">${result.participants.map(person => `<div class="registration"><div><b>${escapeHtml(person.name)}</b><span>${escapeHtml(person.email)}</span></div><strong>${person.status}</strong></div>`).join('')}</div>` : '<p class="muted">No participants registered yet.</p>'}`); } catch (error) { toast(error.message, true); } }
+async function editEvent(id) { try { const event = (await loadOrganizerEvents()).find(item => item.id === id); if (!event) throw new Error('Event not found.'); openModal(`<p class="eyebrow">EDIT EVENT</p><h2>Shape the<br><em>next gathering.</em></h2>${eventFormMarkup(event)}`); $('#eventForm').onsubmit = submitEventForm(id); } catch (error) { toast(error.message, true); } }
+function submitEventForm(id = null) { return async event => { event.preventDefault(); try { const body = Object.fromEntries(new FormData(event.target)); await api(id ? `/api/events/${id}` : '/api/events', { method: id ? 'PATCH' : 'POST', body: JSON.stringify(body) }); closeModal(); toast(id ? 'Event updated.' : 'Event published.'); loadEvents(); renderDashboard(); } catch (error) { toast(error.message, true); } }; }
+async function deleteEvent(id) { if (!confirm('Delete this event? This cannot be undone.')) return; try { await api(`/api/events/${id}`, { method: 'DELETE' }); toast('Event deleted.'); renderDashboard(); } catch (error) { toast(error.message, true); } }
+async function renderOrganizerDashboard() { const content = $('#dashboardContent'); content.innerHTML = `<div class="dashboard-layout"><div class="dash-card create-card"><div class="card-label"><span>01</span><span>CREATE</span></div><h2>Give people<br><em>a reason to gather.</em></h2>${eventFormMarkup()}</div><div class="dash-card manage-card"><div class="card-label"><span>02</span><span>MANAGE</span></div><h2>Your event<br><em>line-up.</em></h2><div id="managedEvents"><p class="muted">Loading…</p></div></div></div>`; $('#eventForm').onsubmit = submitEventForm(); try { const ownedEvents = await loadOrganizerEvents(); $('#managedEvents').innerHTML = ownedEvents.length ? ownedEvents.map(event => `<div class="managed-event"><div><b>${escapeHtml(event.title)}</b><span>${formatDate(event.event_date)} · ${event.registered_count}/${event.capacity} registered · ${event.seats_left} seats left</span></div><div class="manage-actions"><button class="btn btn-small" onclick="showParticipants(${event.id}, '${escapeHtml(event.title).replace(/'/g, "\\'")}')">Guests</button><button class="btn btn-small" onclick="editEvent(${event.id})">Edit</button><button class="btn btn-small danger" onclick="deleteEvent(${event.id})">Delete</button></div></div>`).join('') : '<div class="empty-state compact-empty"><strong>Your event board is clear.</strong><span>Publish your first event using the form.</span></div>'; } catch (error) { $('#managedEvents').innerHTML = `<p class="muted">${escapeHtml(error.message)}</p>`; } }
+async function renderDashboard() { if (!currentUser) { $('#dashboardContent').innerHTML = '<div class="login-prompt"><p class="eyebrow">PRIVATE SPACE</p><h2>Your dashboard is<br><em>waiting for you.</em></h2><p>Log in to see registrations or manage the events you organize.</p><button class="btn btn-primary" onclick="authModal()">Log in to continue <span>↗</span></button></div>'; return; } $('#dashboardTitle').innerHTML = `Hello, <em>${escapeHtml(currentUser.name.split(' ')[0])}.</em>`; if (currentUser.role === 'organizer') { await renderOrganizerDashboard(); return; } try { const registrations = (await api('/api/my-registrations')).registrations; $('#dashboardContent').innerHTML = `<div class="dash-card registrations-card"><div class="card-label"><span>YOUR PLANS</span><span>${registrations.length} TOTAL</span></div><h2>Places you have<br><em>said yes to.</em></h2>${registrations.length ? registrations.map(registration => `<div class="registration"><div><b>${escapeHtml(registration.title)}</b><span>${formatDate(registration.event_date)} · ${escapeHtml(registration.venue)}</span></div><strong class="status-${registration.status}">${registration.status}</strong>${registration.status === 'confirmed' ? `<button class="btn btn-small" onclick="cancelRegistration(${registration.id})">Cancel</button>` : ''}</div>`).join('') : '<div class="empty-state"><strong>No registrations yet.</strong><span>There is a whole event board waiting for you.</span><a class="text-link" href="/events.html">Explore events →</a></div>'}</div>`; } catch (error) { toast(error.message, true); } }
+async function cancelRegistration(id) { try { await api(`/api/registrations/${id}`, { method: 'DELETE' }); toast('Registration cancelled.'); renderDashboard(); } catch (error) { toast(error.message, true); } }
 
-async function loadEvents() {
-  try { events = (await api(`/api/events?search=${encodeURIComponent($('#searchInput').value)}`)).events; renderEvents(); }
-  catch (error) { toast(error.message, true); }
-}
-
-async function registerEvent(id) {
-  if (!currentUser) { authModal(); return; }
-  try { await api(`/api/events/${id}/register`, { method: 'POST' }); toast('Registration confirmed!'); loadEvents(); renderDashboard(); }
-  catch (error) { toast(error.message, true); }
-}
-
-function eventFormMarkup(event = {}) {
-  return `<form id="eventForm" class="form-grid">
-    <div class="field"><label>Event title</label><input name="title" value="${escapeHtml(event.title || '')}" required></div>
-    <div class="field"><label>Venue</label><input name="venue" value="${escapeHtml(event.venue || '')}" required></div>
-    <div class="field full"><label>Description</label><textarea name="description" required>${escapeHtml(event.description || '')}</textarea></div>
-    <div class="field"><label>Date</label><input name="event_date" type="date" value="${event.event_date || ''}" required></div>
-    <div class="field"><label>Time</label><input name="event_time" type="time" value="${event.event_time ? event.event_time.slice(0, 5) : ''}" required></div>
-    <div class="field"><label>Registration deadline</label><input name="registration_deadline" type="date" value="${event.registration_deadline || ''}" required></div>
-    <div class="field"><label>Maximum capacity</label><input name="capacity" type="number" min="1" value="${event.capacity || ''}" required></div>
-    <div class="field"><label>Fee</label><input name="fee" type="number" min="0" step="0.01" value="${event.fee || 0}" required></div>
-    <div class="field full"><button class="btn btn-primary">${event.id ? 'Save changes' : 'Publish event'}</button></div>
-  </form>`;
-}
-
-async function loadOrganizerEvents() {
-  const result = await api('/api/my-events');
-  return result.events;
-}
-
-async function showParticipants(id, title) {
-  try {
-    const result = await api(`/api/events/${id}/participants`);
-    openModal(`<h2>Participants</h2><p class="muted">${escapeHtml(title)}</p>${result.participants.length ? `<div class="participant-list">${result.participants.map(person => `<div class="registration"><b>${escapeHtml(person.name)}</b><span>${escapeHtml(person.email)} · ${person.status}</span></div>`).join('')}</div>` : '<p class="muted">No participants registered yet.</p>'}`);
-  } catch (error) { toast(error.message, true); }
-}
-
-async function editEvent(id) {
-  try {
-    const event = (await loadOrganizerEvents()).find(item => item.id === id);
-    if (!event) throw new Error('Event not found.');
-    openModal(`<h2>Edit event</h2>${eventFormMarkup(event)}`);
-    $('#eventForm').onsubmit = submitEventForm(id);
-  } catch (error) { toast(error.message, true); }
-}
-
-function submitEventForm(id = null) {
-  return async event => {
-    event.preventDefault();
-    try {
-      const body = Object.fromEntries(new FormData(event.target));
-      await api(id ? `/api/events/${id}` : '/api/events', { method: id ? 'PATCH' : 'POST', body: JSON.stringify(body) });
-      closeModal(); toast(id ? 'Event updated.' : 'Event published.'); loadEvents(); renderDashboard();
-    } catch (error) { toast(error.message, true); }
-  };
-}
-
-async function deleteEvent(id) {
-  if (!confirm('Delete this event? This cannot be undone.')) return;
-  try { await api(`/api/events/${id}`, { method: 'DELETE' }); toast('Event deleted.'); loadEvents(); renderDashboard(); }
-  catch (error) { toast(error.message, true); }
-}
-
-async function renderOrganizerDashboard() {
-  const content = $('#dashboardContent');
-  content.innerHTML = `<div class="dash-card"><h3>Create an event</h3>${eventFormMarkup()}</div><div class="dash-card"><h3>Manage your events</h3><div id="managedEvents"><p class="muted">Loading...</p></div></div>`;
-  $('#eventForm').onsubmit = submitEventForm();
-  try {
-    const ownedEvents = await loadOrganizerEvents();
-    $('#managedEvents').innerHTML = ownedEvents.length ? ownedEvents.map(event => `<div class="managed-event"><div><b>${escapeHtml(event.title)}</b><span>${event.event_date} · ${event.registered_count}/${event.capacity} registered · ${event.seats_left} seats left</span></div><div class="manage-actions"><button class="btn btn-outline" onclick="showParticipants(${event.id}, '${escapeHtml(event.title).replace(/'/g, "\\'")}')">Participants</button><button class="btn btn-outline" onclick="editEvent(${event.id})">Edit</button><button class="btn btn-outline danger" onclick="deleteEvent(${event.id})">Delete</button></div></div>`).join('') : '<p class="muted">You have not created any events yet.</p>';
-  } catch (error) { $('#managedEvents').innerHTML = `<p class="muted">${escapeHtml(error.message)}</p>`; }
-}
-
-async function renderDashboard() {
-  if (!currentUser) return;
-  $('#dashboardTitle').textContent = `Hello, ${currentUser.name.split(' ')[0]}`;
-  if (currentUser.role === 'organizer') { await renderOrganizerDashboard(); return; }
-  try {
-    const registrations = (await api('/api/my-registrations')).registrations;
-    $('#dashboardContent').innerHTML = `<div class="dash-card"><h3>My registrations</h3>${registrations.length ? registrations.map(registration => `<div class="registration"><b>${escapeHtml(registration.title)}</b><span>${registration.event_date} · ${escapeHtml(registration.venue)} · <strong>${registration.status}</strong></span>${registration.status === 'confirmed' ? `<button class="btn btn-outline" onclick="cancelRegistration(${registration.id})">Cancel</button>` : ''}</div>`).join('') : '<p class="muted">You have no registrations yet.</p>'}</div>`;
-  } catch (error) { toast(error.message, true); }
-}
-
-async function cancelRegistration(id) {
-  try { await api(`/api/registrations/${id}`, { method: 'DELETE' }); toast('Registration cancelled.'); renderDashboard(); loadEvents(); }
-  catch (error) { toast(error.message, true); }
-}
-
-$('#authButton').onclick = () => authModal();
-$('#logoutButton').onclick = async () => { await api('/api/auth/logout', { method: 'POST' }); currentUser = null; $('.dashboard-section').classList.add('hidden'); updateAuth(); toast('Logged out.'); };
-$('#searchInput').oninput = loadEvents;
-loadMe();
-loadEvents();
+$('#closeModal').onclick = closeModal; $('#modal').onclick = event => { if (event.target.id === 'modal') closeModal(); }; $('#authButton').onclick = () => authModal(); $('#logoutButton')?.addEventListener('click', async () => { await api('/api/auth/logout', { method: 'POST' }); currentUser = null; toast('You are logged out.'); renderDashboard(); updateAuth(); }); $('#searchInput')?.addEventListener('input', loadEvents); $('.menu-toggle')?.addEventListener('click', () => $('.nav-links').classList.toggle('open')); loadMe(); if (document.body.dataset.page === 'home' || document.body.dataset.page === 'events') loadEvents();

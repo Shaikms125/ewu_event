@@ -1,9 +1,22 @@
-<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EventHub | Event Management</title><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/modal-fix.css"></head><body>
-<header class="topbar"><a class="brand" href="#">Event<span>Hub</span></a><nav><a href="#events">Browse events</a><a href="#dashboard">Dashboard</a><button id="authButton" class="btn btn-outline">Log in</button></nav></header>
-<main>
-<section class="hero"><div><p class="eyebrow">CSE412 EVENT MANAGEMENT SYSTEM</p><h1>Find your next<br><em>meaningful moment.</em></h1><p class="hero-copy">Discover workshops, talks, meetups, and campus experiences. Register in seconds and keep every confirmation in one place.</p><a class="btn btn-primary" href="#events">Explore events <span>→</span></a></div><div class="hero-card"><div class="hero-card-top"><span>UPCOMING SPOTLIGHT</span><span class="dot"></span></div><h3>Software Engineering<br>Workshop</h3><p>Build better systems, together.</p><div class="hero-meta"><span>◷ 10:00 AM</span><span>⌖ EWU Innovation Lab</span></div></div></section>
-<section id="events" class="section"><div class="section-heading"><div><p class="eyebrow">DISCOVER</p><h2>Events worth showing up for</h2></div><div class="search"><span>⌕</span><input id="searchInput" placeholder="Search events, venues..."></div></div><div id="eventGrid" class="event-grid"><div class="loading">Loading events...</div></div></section>
-<section id="dashboard" class="section dashboard-section hidden"><div class="section-heading"><div><p class="eyebrow">YOUR SPACE</p><h2 id="dashboardTitle">Dashboard</h2></div><button id="logoutButton" class="btn btn-outline">Log out</button></div><div id="dashboardContent"></div></section>
-</main>
-<div id="modal" class="modal hidden"><div class="modal-card"><button class="modal-close" id="closeModal">×</button><div id="modalContent"></div></div></div><div id="toast" class="toast"></div>
-<script src="/app.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="EventHub helps campus communities discover and manage meaningful events.">
+  <title>EventHub — Find your people</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/modal-fix.css">
+</head>
+<body data-page="home">
+  <header class="topbar"><a class="brand" href="/">Event<span>Hub</span><i></i></a><nav class="nav-links" aria-label="Main navigation"><a href="/events.html">Explore</a><a href="/about.html">About</a><a href="/dashboard.html">Dashboard</a><button id="authButton" class="btn btn-outline">Log in</button></nav><button class="menu-toggle" aria-label="Open navigation">☰</button></header>
+  <main>
+    <section class="hero home-hero"><div class="hero-copy-block"><p class="eyebrow">EAST WEST UNIVERSITY · CSE412</p><h1>Put something<br><em>good</em> on your calendar.</h1><p class="hero-copy">A calmer way to discover workshops, talks, meetups, and campus experiences that are actually worth showing up for.</p><div class="hero-actions"><a class="btn btn-primary" href="/events.html">Explore events <span>↗</span></a><a class="text-link" href="/about.html">How EventHub works <span>→</span></a></div></div><div class="hero-art" aria-label="Upcoming Software Engineering Workshop"><div class="art-note">UP NEXT <b>01</b></div><div class="art-stamp">EVENT<br>HUB</div><p class="art-kicker">FEATURED SESSION</p><h2>Software<br><em>Engineering</em><br>Workshop</h2><div class="art-rule"></div><div class="art-meta"><span>10:00 AM</span><span>EWU Innovation Lab</span></div></div></section>
+    <section class="trust-strip"><span>BUILT FOR CAMPUS COMMUNITIES</span><span class="strip-line"></span><span>DISCOVER · REGISTER · BELONG</span></section>
+    <section class="section home-events"><div class="section-heading"><div><p class="eyebrow">WHAT'S HAPPENING</p><h2>Make room for<br><em>the good stuff.</em></h2></div><a class="text-link" href="/events.html">View all events <span>→</span></a></div><div id="eventGrid" class="event-grid compact"><div class="loading">Loading the latest events…</div></div></section>
+    <section class="split-cta"><div><p class="eyebrow">FOR ORGANIZERS</p><h2>Have a room<br>full of ideas?</h2></div><div><p>Give your event a home, keep your guest list tidy, and spend less time chasing confirmations.</p><a class="btn btn-dark" href="/dashboard.html">Open organizer dashboard <span>↗</span></a></div></section>
+  </main>
+  <footer class="footer"><a class="brand" href="/">Event<span>Hub</span><i></i></a><span>CSE412 Event Management System</span><div><a href="/events.html">Explore</a><a href="/about.html">About</a></div></footer>
+  <div id="modal" class="modal hidden"><div class="modal-card"><button class="modal-close" id="closeModal" aria-label="Close dialog">×</button><div id="modalContent"></div></div></div><div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="/app.js"></script>
+</body></html>
